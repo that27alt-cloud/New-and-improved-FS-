@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fishing Simulator Generator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+body {
+  font-family: 'Press Start 2P', cursive;
+  background: linear-gradient(to bottom, #0f2027, #203a43, #2c5364);
+  color: #fff;
+  padding: 20px;
+  margin: 0;
+}
+
+h1,h2 { text-align: center; text-shadow: 2px 2px 4px #000; }
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  background: rgba(0,0,0,0.6);
+  border-radius: 12px;
+  box-shadow: 0 0 20px rgba(0,0,0,0.5);
+}
+
+button {
+  display: block;
+  width: 100%;
+  padding: 15px;
+  margin: 10px 0;
+  font-size: 16px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(45deg,#00ffff,#ff00ff);
+  color: white;
+  cursor: pointer;
+  font-weight: bold;
+  box-shadow: 0 0 15px rgba(0,255,255,0.7);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+button:hover { transform: scale(1.05); box-shadow: 0 0 25px rgba(255,0,255,0.8); }
+
+#lastCaught { text-align: center; font-size: 18px; margin-bottom: 10px; }
+
+#indexTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  margin-top: 20px;
+}
+
+#indexTable th, #indexTable td {
+  border: 1px solid rgba(255,255,255,0.3);
+  width: 100px;
+  height: 70px;
+  font-size: 9px;
+  vertical-align: top;
+}
+
+span.mutation {
+  display: block;
+  margin: 1px 0;
+}
+
+.caught {
+  background-color: #00ff00 !important;
+  color: black !important;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🎣 Fishing Simulator Generator 🎣</h1>
+
+<h2>Port Jackson</h2>
+<button onclick="catchFish('portJackson')">🎯 Catch a Fish</button>
+
+<h2>Crystal Mines</h2>
+<button onclick="catchFish('crystalMines')">💎 Catch a Fish</button>
+
+<div id="lastCaught">Last Caught: None</div>
+
+<h2>Fish Index Tracker</h2>
+<table id="indexTable"></table>
+</div>
+
+<script>
+// Sizes
+const sizes = [
+  {name:"Regular", chance:50},
+  {name:"Small", chance:20},
+  {name:"Large", chance:20},
+  {name:"Baby", chance:10},
+  {name:"Huge", chance:10}
+];
+
+// Mutations
+const mutations = [
+  {name:"Regular", chance:97.04},
+  {name:"Common Glow", chance:0.85},
+  {name:"Uncommon Glow", chance:0.6},
+  {name:"Rare", chance:0.45},
+  {name:"Epic", chance:0.35},
+  {name:"Albino", chance:0.3},
+  {name:"Legendary Glow", chance:0.25},
+  {name:"Mythic Glow", chance:0.16}
+];
+
+// Fish
+const portJacksonFish = [
+  {name:"Trout", chance:50},
+  {name:"Copperband Butterflyfish", chance:27},
+  {name:"Bluefin Tuna", chance:15},
+  {name:"Stingray", chance:6},
+  {name:"Swordfish", chance:2}
+];
+
+const crystalMinesFish = [
+  {name:"Blind Cavefish", chance:53},
+  {name:"Stonefish", chance:32},
+  {name:"Janitor Fish", chance:11},
+  {name:"Pygmy Goby", chance:3},
+  {name:"Porgy", chance:1}
+];
+
+// Build table
+let fishIndex = {};
+function buildTable(){
+  const table = document.getElementById('indexTable');
+  table.innerHTML = '';
+  // Header row
+  const header = document.createElement('tr');
+  header.appendChild(document.createElement('th')); // empty corner
+  sizes.forEach(s=>{ const th = document.createElement('th'); th.textContent = s.name; header.appendChild(th); });
+  table.appendChild(header);
+
+  [...portJacksonFish,...crystalMinesFish].forEach(fish=>{
+    const tr = document.createElement('tr');
+    const th = document.createElement('th');
+    th.textContent = fish.name;
+    tr.appendChild(th);
+
+    sizes.forEach(size=>{
+      const td = document.createElement('td');
+      td.dataset.fish = fish.name;
+      td.dataset.size = size.name;
+
+      mutations.forEach(m=>{
+        const span = document.createElement('span');
+        span.classList.add('mutation');
+        span.textContent = `${fish.name}\n${size.name}\n${m.name}`;
+        if(m.name==="Albino") span.style.color="black";
+        td.appendChild(span);
+
+        // initialize tracker
+        if(!fishIndex[fish.name]) fishIndex[fish.name]={};
+        if(!fishIndex[fish.name][size.name]) fishIndex[fish.name][size.name]={};
+        fishIndex[fish.name][size.name][m.name]=span;
+      });
+
+      tr.appendChild(td);
+    });
+    table.appendChild(tr);
+  });
+}
+buildTable();
+
+// Weighted pick helpers
+function pickWeighted(arr){
+  const total = arr.reduce((sum,item)=>sum+item.chance,0);
+  let rand=Math.random()*total;
+  for(let item of arr){
+    if(rand<item.chance) return item;
+    rand-=item.chance;
+  }
+  return arr[0];
+}
+function pickWeightedFish(arr){ return pickWeighted(arr); }
+function pickWeightedSize(){ return pickWeighted(sizes); }
+function pickWeightedMutation(){ return pickWeighted(mutations); }
+
+// Catch fish
+function catchFish(area){
+  const fish = area==='portJackson'?pickWeightedFish(portJacksonFish):pickWeightedFish(crystalMinesFish);
+  const size = pickWeightedSize();
+  const mutation = pickWeightedMutation();
+
+  document.getElementById('lastCaught').textContent = `Last Caught: ${fish.name} - ${size.name} - ${mutation.name}`;
+
+  // highlight only this mutation
+  const span = fishIndex[fish.name][size.name][mutation.name];
+  span.classList.add('caught');
+
+  checkKeyToTheCity();
+}
+
+// Check Key to the City
+function checkKeyToTheCity(){
+  let allCaught=true;
+  for(let fish of portJacksonFish){
+    for(let size of sizes){
+      for(let mutation of mutations){
+        if(!fishIndex[fish.name][size.name][mutation.name].classList.contains('caught')){
+          allCaught=false;
+          break;
+        }
+      }
+      if(!allCaught) break;
+    }
+    if(!allCaught) break;
+  }
+  if(allCaught) alert('🎉 YOU GOT KEY TO THE CITY! 🎉');
+}
+</script>
+</body>
+</html>
